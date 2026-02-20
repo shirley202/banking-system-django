@@ -1,0 +1,193 @@
+{% extends 'core/base.html' %} {% load humanize %} {% block head_title %}Transaction Report{% endblock %} {% block head_extra %}
+<script type="text/javascript" src="https://cdn.jsdelivr.net/jquery/latest/jquery.min.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" /> {% endblock %} {% block content %}
+<div class="my-10 py-3 px-4 bg-white rounded-xl shadow-md ">
+    <h1 class="font-mono font-bold text-4xl text-center pb-0 pt-2">Transacciones</h1>
+
+    
+    <form method="get" id="filter">
+        <div class="flex justify-center">
+            <!-- <div class="mt-10 h-10 pl-3 pr-2 bg-white border rounded-md border-gray-500 flex justify-between items-center relative  w-4/12">
+                <input type="search" name="daterange" id="search" placeholder="Filtrar por rango de fecha" class="appearance-none w-full outline-none focus:outline-none active:outline-none" autocomplete="off"  />
+            </div> -->
+        </div>
+        {% if form.daterange.errors %} {% for error in form.daterange.errors %}
+        <p class="text-red-600 text-sm italic">{{ error }}</p>
+        {% endfor %} {% endif %}
+    </form>
+    <div class="my-8 py-0 px-4 bg-white rounded-xl shadow-md overflow-x-auto" id="transactions-table">
+
+    <table class="table-auto mx-auto w-full mt-1 border-collapse">
+        <thead class="text-white" style="background-color: #631421;">
+            <tr class="uppercase font-semibold text-sm">
+                <th class=" border border-black px-4 py-2">Solicitado</th>
+                <th class=" border border-black px-4 py-2">Fecha</th>
+                <th class=" border border-black px-4 py-2">Tipo de transacción</th>
+                <th class=" border border-black px-8 py-2">Cantidad</th>
+                <!-- <th class=" border border-black px-8 py-2">Saldo despues de la transacción</th> -->
+            </tr>
+        </thead>
+        <tbody>
+
+        </tbody>
+    </table>
+    </div>
+
+</div>
+{% endblock %}
+{% block footer_extra %}
+    <script type="text/javascript">
+        function getCookie(name) {
+            var value = "; " + document.cookie;
+            var parts = value.split("; " + name + "=");
+            if (parts.length === 2) return parts.pop().split(";").shift();
+        }
+
+        function formatTimestamp(timestamp) {
+            var formattedDate = new Date(timestamp).toLocaleString('es', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: 'numeric',
+                second: 'numeric',
+                hour12: true
+            });
+            return formattedDate;
+        }
+
+        $(function () {
+            var accessToken = getCookie('access_token');
+            var apiSelect = $('#api-select');
+
+            $.ajax({
+                url: 'http://localhost:8000/api/api-list/',
+                type: 'GET',
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('Authorization', 'Bearer ' + accessToken);
+                },
+                success: function (data) {
+                    $.each(data, function (index, api) {
+                        if (api.name === "{{ request.user.account.idBank }}".toLocaleUpperCase()) {
+                                loadTableData(api.url);
+                        }
+                    });                   
+                },
+                error: function (error) {
+                    console.log('Error al obtener la lista de APIs:', error);
+                }
+            });
+
+            window.loadTableData = function(apiUrl) {
+                const urls = apiUrl.split('|');
+                const tableApiUrl = urls[0].trim();
+                const balanceApiUrl = urls[1].trim();  
+
+                const accessToken = getCookie('access_token');
+
+                const fetchData = (url, token) => {
+                    return fetch(url, {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Error: ${response.status}`);
+                        }
+                        return response.json();
+                    });
+    };
+
+    fetchData(tableApiUrl, accessToken)
+        .then(data => {
+
+            const tableBody = $('#transactions-table table tbody');
+            tableBody.empty();
+
+            data.forEach((transaction, index) => {
+                const formattedDate = formatTimestamp(transaction.timestamp);
+                const rowClass = index % 2 === 0 ? 'bg-white-100' : 'bg-white-100';
+                const row = `<tr class="${rowClass}">
+                    <td class="border border-black-900 px-4 py-2">${transaction.required}</td>
+                    <td class="border border-black-900 px-4 py-2">${formattedDate}</td>
+                    <td class="border border-black-900 px-4 py-2">
+                            <span class="inline-flex items-center rounded-md ${transaction.transaction_type === 1 ? 'bg-green-100 text-green-700 ring-green-600/10' : 'bg-red-100 text-red-700 ring-red-600/10'}  px-2 py-1 text-sm font-medium ring-1 ring-inset font-bold">
+                                ${transaction.transaction_type === 1 ? 'Deposito' : 'Retiro'}
+                            </span>
+                        </td>
+                    <td class="border border-black-900 px-4 py-2 text-right font-bold"> ${parseFloat(transaction.amount).toLocaleString()} GS.</td>
+                    
+                </tr>`;
+                tableBody.append(row);
+            });
+
+            return fetchData(balanceApiUrl, accessToken);
+        })
+        .then(balanceData => {
+            const tableBody = $('#transactions-table table tbody');
+            const accountBalanceRow = `<tr class="text-white" style="background-color: #631421;">
+                <th class="border border-blue-900 px-4 py-2 text-right" colspan="3">Saldo Actual</th>
+                <th class="border border-blue-900 px-4 py-2 text-right">${parseFloat(balanceData.balance).toLocaleString()} GS.</th>
+            </tr>`;
+            tableBody.append(accountBalanceRow);
+        })
+        .catch(error => {
+            console.error('Error al realizar la solicitud:', error);
+        });
+};
+        });
+    </script>
+
+
+    <script type="text/javascript">
+    var def_date = '{{request.GET.daterange}}'
+    def_date = def_date == "" ? moment().format("Y-MM-DD") + " - " + moment().format("Y-MM-DD") : def_date
+    var date_split = def_date.split(" - ")
+    var start_date = moment(date_split[0]).format("MM/DD/Y")
+    var end_date = moment(date_split[1]).format("MM/DD/Y")
+    //console.log(start_date, end_date)
+    $(function() {
+        $('input[name="daterange"]').daterangepicker({
+            autoUpdateInput: false,
+            startDate: start_date,
+            endDate: end_date,
+            locale: {
+                cancelLabel: "Clear",
+            },
+        });
+
+       $('input[name="daterange"]').on("apply.daterangepicker", function(ev, picker) {
+            console.log("Fecha seleccionada:", picker.startDate.format("YYYY-MM-DD"), picker.endDate.format("YYYY-MM-DD"));
+            $(this).val(picker.startDate.format("YYYY-MM-DD") + " - " + picker.endDate.format("YYYY-MM-DD"));
+
+            var apiSelect = $('#api-select');
+
+            var selectedApi = apiSelect.val();
+
+            var firstUrl = selectedApi.split(" | ")[0].trim();
+            var secondUrl = selectedApi.split(" | ")[1].trim();
+
+            var apiUrl = firstUrl + picker.startDate.format("YYYY-MM-DD") + ',' + picker.endDate.format("YYYY-MM-DD") +' | ' +secondUrl;
+
+            loadTableData(apiUrl);
+       });
+
+        $('input[name="daterange"]').on("cancel.daterangepicker", function(ev, picker) {
+            var apiSelect = $('#api-select');
+
+            var selectedApi = apiSelect.val();
+
+            $(this).val("");
+
+            loadTableData(selectedApi);
+        });
+    });
+</script>
+
+
+{% endblock %}

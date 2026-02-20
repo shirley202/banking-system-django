@@ -1,0 +1,40 @@
+{% load static %}
+<nav class="flex items-center justify-between flex-wrap p-6 px-10 w-full top-0" style="background-color: #631421;" >
+    <div class="flex flex-col items-start flex-shrink-0 text-white mr-6">
+        <img src="https://www.bancoatlas.com.py/img/logoBlanco-letraBlanca.svg" alt="Logo" class="w-30 h-20 mb-2">
+        <!-- <p class="font-semibold text-x tracking-tight text-white m-0 p-0">Banco</p>
+        <p class="font-semibold text-xl tracking-tight text-white m-0 p-0">ATLAS</p> -->
+    </div>
+    <div class="block lg:hidden">
+        <button class="flex items-center px-3 py-2 border rounded text-white border-white-400 hover:text-white hover:border-white">
+            <svg class="fill-current h-3 w-3" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><title>Menu</title><path d="M0 3h20v2H0V3zm0 6h20v2H0V9zm0 6h20v2H0v-2z"/></svg>
+        </button>
+    </div>
+    <div class="w-full block flex-grow lg:flex lg:items-center lg:w-auto px-10">
+        {% if request.user.is_authenticated %}
+            <div class="text-md lg:flex-grow">
+                <a href="{% url 'transactions:transaction_report' %}" class="block mt-4 lg:inline-block lg:mt-0 text-white hover:text-white mr-4">
+                    Inicio
+                </a>
+                <a href="{% url 'transactions:deposit_money' %}" class="block mt-4 lg:inline-block lg:mt-0 text-white hover:text-white mr-4">
+                    Depósito
+                </a>
+                <a href="{% url 'transactions:withdraw_money' %}" class="block mt-4 lg:inline-block lg:mt-0 text-white hover:text-white">
+                    Retirar
+                </a>
+            </div>
+            <div class="flex w-auto ">
+                <!-- <div class="text-white my-aut font-black px-5">Bienvenido, {{ request.user.first_name }} {{ request.user.last_name }}!</div> -->
+                <a href="{% url 'accounts:user_logout' %}" class="mx-2 inline-block font-medium text-sm px-4 py-2 leading-none bg-white rounded text-black font-bold border-white hover:border-transparent hover:text-gray-800 hover:bg-white mt-4 lg:mt-0">Cerrar sesión</a>
+            </div>
+        {% else %}
+            <div class="text-md lg:flex-grow"></div>
+            <div>
+                <a href="{% url 'accounts:user_login' %}" class="mr-2 inline-block font-medium text-sm px-4 py-2 leading-none bg-white rounded text-black font-semibold border-black hover:border-transparent hover:text-gray-800 hover:bg-black mt-4 lg:mt-0" >Ingresar</a>
+            </div>
+            <div>
+                <a href="{% url 'accounts:user_registration' %}" class="inline-block font-medium text-sm px-4 py-2 leading-none bg-white rounded text-black font-semibold border-black hover:border-transparent hover:text-gray-800 hover:bg-black mt-4 lg:mt-0">¡Registrarme!</a>
+            </div>
+        {% endif %}
+    </div>
+</nav>
